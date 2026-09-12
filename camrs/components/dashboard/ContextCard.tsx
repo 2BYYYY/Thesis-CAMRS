@@ -8,9 +8,11 @@ export function ContextCard({
   className?: string;
 }) {
   return (
-    <div className={`bg-gray-100 rounded-lg p-3 ${className}`}>
-      <div className="text-gray-500">{label}</div>
-      <div className="font-medium">{value}</div>
+    <div className={`rounded-2xl bg-surface p-4 ${className}`}>
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 font-display text-lg font-medium text-paper truncate">
+        {value}
+      </div>
     </div>
   );
 }

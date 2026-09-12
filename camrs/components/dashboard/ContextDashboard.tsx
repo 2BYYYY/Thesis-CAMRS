@@ -17,34 +17,46 @@ export function ContextDashboard() {
 
   const connected = !contextError && !nowPlayingError && !nextUpError;
 
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
   return (
-    <div className="max-w-md mx-auto p-6 space-y-6">
+    <div className="mx-auto max-w-sm px-4 pb-10 pt-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">AlJaToGi</h1>
+        <div>
+          <h1 className="font-display text-xl font-bold tracking-tight text-paper">
+            aljatogi
+          </h1>
+          <p className="text-xs text-muted">{today}</p>
+        </div>
         <QueueToggle enabled={enabled} disabled={isToggling} onToggle={toggle} />
       </div>
 
-      <ConnectionBanner connected={connected} />
+      {!connected && (
+        <div className="mt-6">
+          <ConnectionBanner connected={connected} />
+        </div>
+      )}
 
-      <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
-          Current Context
+      <div className="relative mt-6 aspect-[3/4] w-full overflow-hidden rounded-[2rem] bg-surface">
+        <SongCard song={nowPlaying} variant="main" />
+        <div className="absolute left-4 top-4">
+          <SongCard song={nextUp} variant="mini" />
+        </div>
+        <span className="absolute right-4 top-4 rounded-full bg-signal px-3 py-1 text-xs font-semibold text-ink">
+          Now
+        </span>
+      </div>
+      <p className="mt-2 pl-1 text-xs text-muted">Up next, in the corner</p>
+
+      <section className="mt-8">
+        <h2 className="mb-3 font-display text-sm font-medium text-paper">
+          Your context right now
         </h2>
         <ContextGrid context={context} />
-      </section>
-
-      <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
-          Now Playing
-        </h2>
-        <SongCard song={nowPlaying} />
-      </section>
-
-      <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
-          Up Next
-        </h2>
-        <SongCard song={nextUp} />
       </section>
     </div>
   );
