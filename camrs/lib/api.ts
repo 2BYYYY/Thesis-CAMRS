@@ -1,8 +1,7 @@
+// lib/api.ts
 import { API_URL } from "./env";
-import type { DashboardContext, Song } from "@/types/camrs";
+import type { DashboardContext } from "@/types/camrs";
 
-// Generic fetcher SWR calls for every GET hook. Throwing on !res.ok is what
-// makes SWR treat the response as an error and populate the `error` field.
 export async function fetcher<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`);
   if (!res.ok) {
@@ -11,6 +10,20 @@ export async function fetcher<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export async function postActivity(activity: string): Promise<void> {
+  const res = await fetch(`${API_URL}${ENDPOINTS.activity}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ activity }),
+  });
+  if (!res.ok) {
+    throw new Error(`activity responded with ${res.status}`);
+  }
+}
+
+// NOTE: /api/toggle, /api/now-playing, /api/queue/next don't exist on the
+// backend yet. These are kept here only so the frontend compiles — calling
+// them will 404 at runtime until those backend routes are built.
 export async function postToggle(enabled: boolean): Promise<void> {
   const res = await fetch(`${API_URL}/api/toggle`, {
     method: "POST",
@@ -22,12 +35,11 @@ export async function postToggle(enabled: boolean): Promise<void> {
   }
 }
 
-// Re-exported so hooks can import a single typed path constant instead of
-// hardcoding strings, and so the endpoint list is visible in one place.
 export const ENDPOINTS = {
   context: "/api/context",
+  activity: "/api/activity",
   nowPlaying: "/api/now-playing",
   nextUp: "/api/queue/next",
 } as const;
 
-export type { DashboardContext, Song };
+export type { DashboardContext };

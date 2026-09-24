@@ -1,0 +1,116 @@
+import asyncio
+from datetime import datetime, timezone
+
+import httpx
+
+from core.config import settings
+from database.session import AsyncSessionLocal
+from services import external_apis
+from services.context_store import upsert_context_snapshot, get_current_named_activity
+
+
+async def run_context_pipeline(client: httpx.AsyncClient) -> dict:
+    """
+    Gathers heart rate, activity level, and weather concurrently.
+    Any individual failure is caught so the whole pipeline doesn't fail —
+    it just records that field as unavailable and flags 'degraded'.
+    """
+    print("pulling contextual factors...")
+
+    heart_rate, activity_level, weather = await asyncio.gather(
+        external_apis.get_heart_rate(client),
+        external_apis.get_activity_level(client),
+        external_apis.get_weather(client),
+        return_exceptions=True,
+    )
+
+    hr_ok = not isinstance(heart_rate, Exception)
+    activity_level_ok = not isinstance(activity_level, Exception)
+    weather_ok = not isinstance(weather, Exception)
+    degraded = not (hr_ok and activity_level_ok and weather_ok)
+
+    if not hr_ok:
+        print(f"heart rate fetch failed: {heart_rate}")
+    if not activity_level_ok:
+        print(f"activity level fetch failed: {activity_level}")
+    if not weather_ok:
+        print(f"weather fetch failed: {weather}")
+
+    async with AsyncSessionLocal() as db:
+        named_activity = await get_current_named_activity(db)  # last user-selected value
+
+        snapshot_data = {
+            "heart_rate": heart_rate["bpm"] if hr_ok else None,
+            "heart_rate_time": heart_rate["time"] if hr_ok else None,
+            "activity_level": activity_level["level"] if activity_level_ok else None,
+            "weather": weather["condition"] if weather_ok else None,
+            "named_activity": named_activity,
+            "degraded": degraded,
+            "updated_at": heart_rate["recorded_at"] if hr_ok else datetime.now(),
+        }
+
+        await upsert_context_snapshot(db, snapshot_data)
+
+    print("Context collected and saved:")
+    for k, v in snapshot_data.items():
+        print(f"  {k}: {v}")
+
+    return snapshot_data
+
+
+def select_next_track(context: dict) -> str | None:
+    print("returning placeholder URI")
+    return "spotify:track:4iV5W9uYEdYUVa79Axb7Rh"  # placeholder — swap for real RF+cosine pipeline
+
+
+async def listen_for_song_ending():
+    """
+    Background task: polls Spotify's currently-playing endpoint.
+    Tightens polling interval as the song nears its end, and triggers
+    run_context_pipeline() once per track inside the trigger window.
+    """
+    triggered_for_track = None
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        while True:
+            try:
+                data = await external_apis.get_currently_playing(client)
+            except Exception as e:
+                print(f"Spotify poll failed: {e}")
+                await asyncio.sleep(settings.POLL_INTERVAL_FAR_SEC)
+                continue
+
+            if data is None or not data.get("item"):
+                await asyncio.sleep(settings.POLL_INTERVAL_FAR_SEC)
+                continue
+
+            track_id = data["item"]["id"]
+            duration_ms = data["item"]["duration_ms"]
+            progress_ms = data["progress_ms"]
+            remaining_ms = duration_ms - progress_ms
+
+            if remaining_ms <= settings.TRIGGER_THRESHOLD_MS and track_id != triggered_for_track:
+                try:
+                    context = await run_context_pipeline(client)
+                    next_track_uri = select_next_track(context)
+                    if next_track_uri:
+                        queued = await external_apis.queue_track(client, next_track_uri)
+                        print(f"Queued: {next_track_uri} -> success={queued}")
+                except Exception:
+                    import traceback
+                    print("Context pipeline failed — see traceback below:")
+                    traceback.print_exc()
+                finally:
+                    # Mark this track as handled either way, so a failure
+                    # doesn't cause an infinite retry loop on the same track.
+                    triggered_for_track = track_id
+
+            if remaining_ms > settings.NEAR_THRESHOLD_MS:
+                sleep_sec = min(
+                    (remaining_ms - settings.NEAR_THRESHOLD_MS) / 1000,
+                    settings.POLL_INTERVAL_FAR_SEC,
+                )
+            else:
+                sleep_sec = settings.POLL_INTERVAL_NEAR_SEC
+
+            await asyncio.sleep(max(sleep_sec, 1))

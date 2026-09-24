@@ -11,5 +11,12 @@ export function useCurrentContext() {
     { refreshInterval: POLL_INTERVAL_MS }
   );
 
-  return { context: data, isLoading, error };
+  const notCollectedYet = error?.message?.includes("404");
+
+  return {
+    context: data,
+    isLoading,
+    error: notCollectedYet ? undefined : error,
+    notCollectedYet,
+  };
 }
