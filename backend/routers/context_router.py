@@ -1,38 +1,39 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+# routers/context.py
+import asyncio
+from datetime import datetime, timezone
 
-from database.session import get_db
+from fastapi import APIRouter, Request
+
 from schemas.context_schemas import ContextResponse, ActivityInput, ActivityResponse
-from services.context_store import (
-    get_latest_context_snapshot,
-    set_current_activity,
-)
+from services.context_store import get_current_named_activity, set_current_activity
+from services.external_apis import get_heart_rate, get_activity_level, get_weather
 
 router = APIRouter(prefix="/api", tags=["context"])
 
 
+
 @router.get("/context", response_model=ContextResponse)
-async def get_context(db: AsyncSession = Depends(get_db)):
-    """
-    Returns the most recently collected contextual factors.
-    Reads from storage — does NOT call Spotify/Google Health/OpenWeatherMap
-    directly, since that collection happens on its own cadence in the
-    background polling task (see services/context_pipeline.py).
-    """
-    snapshot = await get_latest_context_snapshot(db)
-    if snapshot is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No context collected yet. The background pipeline hasn't run.",
-        )
-    return snapshot
+async def get_context(request: Request):
+    client = request.app.state.http
+    heart_rate_and_time, activity_level, weather, acivity = await asyncio.gather(
+        get_heart_rate(client),
+        get_activity_level(client),
+        get_weather(client),
+        get_current_named_activity(),
+        return_exceptions=True,
+    )
+
+    return {
+        "heart_rate": heart_rate_and_time["bpm"] if heart_rate_and_time else None,
+        "time": heart_rate_and_time["time"] if heart_rate_and_time else None,
+        "activity_level": activity_level["level"] if activity_level else None,
+        "weather": weather["condition"] if weather else None,
+        "activity":acivity["condition"] if acivity else None,
+    }
 
 
 @router.post("/activity", response_model=ActivityResponse)
-async def set_activity(payload: ActivityInput, db: AsyncSession = Depends(get_db)):
-    """
-    User-selected activity from the webapp. Persisted to Postgres so it
-    survives restarts and is picked up on the next GET /api/context.
-    """
-    log_entry = await set_current_activity(db, payload.activity)
-    return log_entry
+async def set_activity(payload: ActivityInput):
+    """User-selected activity from the webapp. Held in memory and included in the next GET /api/context."""
+    set_current_activity(payload.activity)
+    return {"activity": payload.activity}
