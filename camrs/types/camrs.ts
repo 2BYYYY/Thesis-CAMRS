@@ -1,11 +1,10 @@
 export type DashboardContext = {
-  heart_rate: number | null;
-  heart_rate_time: string | null;
-  activity_level: string; // Sedentary / Lightly Active / Moderately Active / Very Active
-  weather: string | null;
-  named_activity: string; // e.g. "Studying", "No Activity"
+  googlehealth_B: number | null;
+  googlehealth_T: string | null;
+  googlehealth_AL: string | null;
+  openweather_W: string | null;
+  camrs_A: string | null;
   degraded: boolean;
-  updated_at: string | null;
 };
 
 export type Song = {

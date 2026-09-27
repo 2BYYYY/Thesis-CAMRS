@@ -2,11 +2,12 @@ from pydantic import BaseModel
 
 
 class ContextResponse(BaseModel):
-    heart_rate: int | None = None
-    time: str | None = None
-    activity_level: str | None = None
-    weather: str | None = None
-    activity: str | None = None
+    googlehealth_B: int | None = None
+    googlehealth_T: str | None = None
+    googlehealth_AL: str | None = None
+    openweather_W: str | None = None
+    camrs_A: str | None = None
+    degraded: bool = False
 
 
 class ActivityInput(BaseModel):

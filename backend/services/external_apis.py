@@ -1,6 +1,7 @@
 import httpx
 from core.config import settings
 
+_current_activity: str = "No Activity"
 
 async def get_currently_playing(client: httpx.AsyncClient) -> dict | None:
     resp = await client.get(
@@ -13,7 +14,7 @@ async def get_currently_playing(client: httpx.AsyncClient) -> dict | None:
     return resp.json()
 
 
-async def get_heart_rate(client: httpx.AsyncClient) -> dict:
+async def get_heart_rate_and_time(client: httpx.AsyncClient) -> dict:
     url = "https://health.googleapis.com/v4/users/me/dataTypes/heart-rate/dataPoints"
     resp = await client.get(
         url, headers={"Authorization": f"Bearer {settings.GOOGLE_HEALTH_ACCESS_TOKEN}"}
@@ -60,9 +61,12 @@ async def get_weather(client: httpx.AsyncClient) -> dict:
     data = resp.json()
     return {"openweather_W": f"{data["weather"][0]["main"]}:{data["weather"][0]["description"]}"}
 
-async def get_activity(client: httpx.AsyncClient) -> dict:
-    # placeholder
-    return {"camrs_A": "no activity"}
+def set_activity(activity: str) -> None:
+    global _current_activity
+    _current_activity = activity
+
+async def get_activity() -> dict:
+    return {"camrs_A": _current_activity}
 
 async def queue_track(client: httpx.AsyncClient, track_uri: str) -> bool:
     resp = await client.post(
