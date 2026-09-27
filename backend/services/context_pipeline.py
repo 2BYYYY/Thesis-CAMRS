@@ -1,61 +1,69 @@
 import asyncio
-from datetime import datetime, timezone
+from typing import Any
 
 import httpx
-
 from core.config import settings
-from database.session import AsyncSessionLocal
 from services import external_apis
-from services.context_store import upsert_context_snapshot, get_current_named_activity
+
+_latest_context: dict = {}
 
 
 async def run_context_pipeline(client: httpx.AsyncClient) -> dict:
     """
-    Gathers heart rate, activity level, and weather concurrently.
-    Any individual failure is caught so the whole pipeline doesn't fail —
-    it just records that field as unavailable and flags 'degraded'.
+    Gathers heart rate, activity level, weather, and named activity
+    concurrently. Any individual failure is caught so the whole pipeline
+    doesn't fail — it just records that field as unavailable and flags
+    'degraded'.
     """
     print("pulling contextual factors...")
 
-    heart_rate, activity_level, weather = await asyncio.gather(
-        external_apis.get_heart_rate(client),
+    # implemented this because it rasied an error with mypy, [any] is a type hint that means "this could be literally any type"
+    results: list[Any] = await asyncio.gather(
+        external_apis.get_heart_rate_and_time(client),
         external_apis.get_activity_level(client),
         external_apis.get_weather(client),
+        external_apis.get_activity(),
         return_exceptions=True,
     )
+    heart_rate_and_time, activity_level, weather, activity = results
 
-    hr_ok = not isinstance(heart_rate, Exception)
+    # checks if a specific object is an instance of an exception. Thank you Sir iCE!!
+    hr_and_time_ok = not isinstance(heart_rate_and_time, Exception)
     activity_level_ok = not isinstance(activity_level, Exception)
     weather_ok = not isinstance(weather, Exception)
-    degraded = not (hr_ok and activity_level_ok and weather_ok)
-
-    if not hr_ok:
-        print(f"heart rate fetch failed: {heart_rate}")
+    activity_ok = not isinstance(activity, Exception)
+    degraded = not (hr_and_time_ok and activity_level_ok and weather_ok and activity)
+    if not hr_and_time_ok:
+        print(f"heart rate fetch failed: {heart_rate_and_time}")
     if not activity_level_ok:
         print(f"activity level fetch failed: {activity_level}")
     if not weather_ok:
         print(f"weather fetch failed: {weather}")
+    if not activity_ok:
+        print(f"weather fetch failed: {activity}")
 
-    async with AsyncSessionLocal() as db:
-        named_activity = await get_current_named_activity(db)  # last user-selected value
+    snapshot_data = {
+        "googlehealth_B": heart_rate_and_time["googlehealth_B"] if hr_and_time_ok else None,
+        "googlehealth_T": heart_rate_and_time["googlehealth_T"] if hr_and_time_ok else None,
+        "googlehealth_AL": activity_level["googlehealth_AL"] if activity_level_ok else None,
+        "openweather_W": weather["openweather_W"] if weather_ok else None,
+        "camrs_A": activity["camrs_A"] if activity_ok else None, 
+        "degraded": degraded
+    }
 
-        snapshot_data = {
-            "heart_rate": heart_rate["bpm"] if hr_ok else None,
-            "heart_rate_time": heart_rate["time"] if hr_ok else None,
-            "activity_level": activity_level["level"] if activity_level_ok else None,
-            "weather": weather["condition"] if weather_ok else None,
-            "named_activity": named_activity,
-            "degraded": degraded,
-            "updated_at": heart_rate["recorded_at"] if hr_ok else datetime.now(),
-        }
+    global _latest_context
+    _latest_context = snapshot_data
 
-        await upsert_context_snapshot(db, snapshot_data)
-
-    print("Context collected and saved:")
+    print("Context collected:")
     for k, v in snapshot_data.items():
         print(f"  {k}: {v}")
 
     return snapshot_data
+
+
+def get_latest_context() -> dict:
+    """Read side for GET /api/context — no network call, just the cache."""
+    return _latest_context
 
 
 def select_next_track(context: dict) -> str | None:
@@ -101,8 +109,6 @@ async def listen_for_song_ending():
                     print("Context pipeline failed — see traceback below:")
                     traceback.print_exc()
                 finally:
-                    # Mark this track as handled either way, so a failure
-                    # doesn't cause an infinite retry loop on the same track.
                     triggered_for_track = track_id
 
             if remaining_ms > settings.NEAR_THRESHOLD_MS:
