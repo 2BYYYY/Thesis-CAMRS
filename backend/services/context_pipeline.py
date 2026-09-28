@@ -3,7 +3,7 @@ from typing import Any
 
 import httpx
 from core.config import settings
-from services import external_apis
+from services import external_apis, queue_state
 
 _latest_context: dict = {}
 
@@ -97,7 +97,7 @@ async def listen_for_song_ending():
             progress_ms = data["progress_ms"]
             remaining_ms = duration_ms - progress_ms
 
-            if remaining_ms <= settings.TRIGGER_THRESHOLD_MS and track_id != triggered_for_track:
+            if remaining_ms <= settings.TRIGGER_THRESHOLD_MS and track_id != triggered_for_track and queue_state.get_toggle_state():
                 try:
                     context = await run_context_pipeline(client)
                     next_track_uri = select_next_track(context)

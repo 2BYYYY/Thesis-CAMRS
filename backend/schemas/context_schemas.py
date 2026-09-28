@@ -1,6 +1,13 @@
 from pydantic import BaseModel
 
 
+class ToggleRequest(BaseModel):
+    enabled: bool
+
+
+class ToggleResponse(BaseModel):
+    enabled: bool
+
 class ContextResponse(BaseModel):
     googlehealth_B: int | None = None
     googlehealth_T: str | None = None

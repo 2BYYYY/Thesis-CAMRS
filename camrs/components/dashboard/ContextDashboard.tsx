@@ -13,7 +13,7 @@ export function ContextDashboard() {
   const { context, error: contextError } = useCurrentContext();
   const { song: nowPlaying, error: nowPlayingError } = useNowPlaying();
   const { song: nextUp, error: nextUpError } = useNextUp();
-  const { enabled, isToggling, toggle } = useQueueToggle();
+  const { enabled, isLoading, setEnabled } = useQueueToggle();
 
   const connected = !contextError && !nowPlayingError && !nextUpError;
 
@@ -21,7 +21,11 @@ export function ContextDashboard() {
     <div className="max-w-md mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold">AlJaToGi</h1>
-        <QueueToggle enabled={enabled} disabled={isToggling} onToggle={toggle} />
+        <QueueToggle   
+          enabled={enabled ?? false}
+          disabled={isLoading}
+          onToggle={() => setEnabled(!enabled)} 
+        />
       </div>
 
       <ConnectionBanner connected={connected} />
