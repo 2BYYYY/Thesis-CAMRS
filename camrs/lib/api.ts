@@ -21,11 +21,8 @@ export async function postActivity(activity: string): Promise<void> {
   }
 }
 
-// NOTE: /api/toggle, /api/now-playing, /api/queue/next don't exist on the
-// backend yet. These are kept here only so the frontend compiles — calling
-// them will 404 at runtime until those backend routes are built.
 export async function postToggle(enabled: boolean): Promise<void> {
-  const res = await fetch(`${API_URL}/api/toggle`, {
+  const res = await fetch(`${API_URL}${ENDPOINTS.toggle}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ enabled }),
@@ -38,6 +35,8 @@ export async function postToggle(enabled: boolean): Promise<void> {
 export const ENDPOINTS = {
   context: "/api/context",
   activity: "/api/activity",
+  toggleState: "/api/toggle_state",  
+  toggle: "/api/toggle",             
   nowPlaying: "/api/now-playing",
   nextUp: "/api/queue/next",
 } as const;
