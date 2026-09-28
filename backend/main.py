@@ -1,11 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
 from core.config import settings
 from database.session import init_db
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from routers.context_router import router as context_router
 from services.context_pipeline import listen_for_song_ending
 
