@@ -1,44 +1,40 @@
-import asyncio
+"""CAMRS ML service: takes a context, returns the song to play next."""
 from contextlib import asynccontextmanager
 
-from core.config import settings
-from database.session import init_db
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from routers.context_router import router as context_router
-from services.context_pipeline import listen_for_song_ending
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+from services.recommendation_service import load_ml, recommend_for_context
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
-    await init_db()  # creates tables if they don't exist yet
-    polling_task = asyncio.create_task(listen_for_song_ending())
-    print("Background context-polling task started.")
-
+    load_ml()          # load the models and songs once, before serving requests
     yield
 
-    # Shutdown
-    polling_task.cancel()
-    try:
-        await polling_task
-    except asyncio.CancelledError:
-        print("Background context-polling task stopped.")
+
+app = FastAPI(title="CAMRS ML service", lifespan=lifespan)
 
 
-app = FastAPI(title="AlJaToGi-CAMRS API", lifespan=lifespan)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(context_router)
+class Context(BaseModel):
+    hr_zone: str
+    time_of_day: str
+    weather: str
+    activity: str
+    activity_level: str
 
 
 @app.get("/health")
-async def health():
+def health():
     return {"status": "ok"}
+
+
+@app.post("/recommender")
+def recommend_song(ctx: Context):
+    try:
+        song = recommend_for_context(ctx.model_dump())
+    except ValueError as e:                
+        raise HTTPException(status_code=422, detail=str(e))
+    if song is None:
+        raise HTTPException(status_code=404, detail="No songs left for this cluster")
+    return song

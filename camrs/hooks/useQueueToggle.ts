@@ -1,10 +1,10 @@
 import useSWR from "swr";
-import { fetcher, ENDPOINTS, postToggle } from "@/lib/api";
+import { localFetcher, LOCAL_ENDPOINTS, postToggle } from "@/lib/api";
 
 export function useQueueToggle() {
   const { data, error, mutate } = useSWR<{ enabled: boolean }>(
-    ENDPOINTS.toggleState,
-    fetcher
+    LOCAL_ENDPOINTS.toggle,
+    localFetcher
   );
 
   async function setEnabled(enabled: boolean) {
@@ -18,7 +18,7 @@ export function useQueueToggle() {
   }
 
   return {
-    enabled: data?.enabled,          // undefined until the GET returns
+    enabled: data?.enabled,
     isLoading: data === undefined && !error,
     error,
     setEnabled,

@@ -1,6 +1,6 @@
 import type { Song } from "@/types/camrs";
 
-export function SongCard({ song }: { song: Song | undefined }) {
+export const SongCard = ({ song }: { song: Song | undefined }) => {
   return (
     <div className="flex items-center gap-3 bg-gray-100 rounded-lg p-3">
       {song?.album_art ? (
