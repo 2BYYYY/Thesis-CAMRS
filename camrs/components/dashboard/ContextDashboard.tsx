@@ -39,7 +39,7 @@ export const ContextDashboard = () => {
   return (
     <div className="max-w-md mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">AlJaToGi</h1>
+        <h1 className="text-lg font-semibold text-white">AlJaToGi</h1>
         <QueueToggle
           enabled={enabled ?? false}
           disabled={isLoading}
@@ -50,14 +50,14 @@ export const ContextDashboard = () => {
       <ConnectionBanner connected={connected} />
 
       <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
+        <h2 className="text-sm font-semibold text-white mb-2">
           Current Context
         </h2>
         <ContextGrid context={context} />
       </section>
 
       <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
+        <h2 className="text-sm font-semibold text-white mb-2">
           Activity
         </h2>
           <ActivitySelect
@@ -68,7 +68,7 @@ export const ContextDashboard = () => {
       </section>
 
       <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
+        <h2 className="text-sm font-semibold  text-white mb-2">
           Now Playing
         </h2>
         <SongCard song={nowPlaying} />

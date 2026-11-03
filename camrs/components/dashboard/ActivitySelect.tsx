@@ -1,6 +1,6 @@
 import { Activity_Options, type Activity } from "@/types/camrs";
 
-export function ActivitySelect({
+export const ActivitySelect = ({
   activity,
   disabled,
   onChange,
@@ -8,14 +8,14 @@ export function ActivitySelect({
   activity: Activity | undefined;
   disabled: boolean;
   onChange: (activity: Activity) => void;
-}) {
+}) => {
   return (
     <select
       value={activity ?? ""}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as Activity)}
       aria-label="Current activity"
-      className="w-full bg-gray-100 rounded-lg p-2 text-sm font-medium disabled:opacity-50"
+      className="w-full bg-spotify-elevated text-white rounded-md p-3 text-sm font-bold border border-transparent hover:border-spotify-muted focus:border-spotify-green disabled:opacity-50 transition-colors"
     >
       {!activity && <option value="" disabled>Loading…</option>}
       {Activity_Options.map((opt) => (
@@ -25,4 +25,4 @@ export function ActivitySelect({
       ))}
     </select>
   );
-}
+};

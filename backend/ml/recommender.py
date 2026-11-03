@@ -4,15 +4,10 @@ import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
 from pathlib import Path
 
-try:                                   # inside the backend package (ml/)
-    from .rf_classifier import ARTIFACT_DIR
-except ImportError:                    # running this folder's scripts on their own
-    from rf_classifier import ARTIFACT_DIR
+ARTIFACT_DIR = Path(__file__).parent / "artifacts"
 
 AUDIO_FEATURES = ["danceability", "energy", "speechiness", "tempo", "valence"]
 CLUSTER_NAMES = ["Calm & Mellow", "Intense & Fast-Paced", "Upbeat & Danceable"]
-
-TOP_N = 1                           # 1 = always the best unplayed match (raise for variety)
 MIN_POPULARITY = 80                 # preferred cutoff
 FALLBACK_POPULARITY = (60, 40, 0)   # only used when nothing is left at the stricter cutoff
                                     # set to () for strict 80+ only (returns None when exhausted)
@@ -42,44 +37,41 @@ def load_songs(path=None):
     return df, vectors
 
 
-def recommend(probs, songs, vectors, played_ids=(), top_n=TOP_N, rng=None):
+def recommend(probs, songs, vectors, played_ids=()):
     """probs = classifier percentages in order [Calm, Intense, Upbeat].
 
-    Uses only the predicted (highest-probability) cluster: songs are ranked by cosine
-    similarity to that cluster's centre, and one of the best matches is picked at random.
-    Prefers popularity >= MIN_POPULARITY and only relaxes the cutoff (FALLBACK_POPULARITY)
-    when no unplayed song is left at the stricter level.
-    Returns None when the cluster has no eligible songs left at all.
+    Uses only the predicted (highest-probability) cluster and picks the unplayed song
+    closest (cosine similarity) to that cluster's centre. Prefers popularity >=
+    MIN_POPULARITY and relaxes the cutoff (FALLBACK_POPULARITY) when nothing is left at
+    the stricter level, so the whole cluster gets played before anything repeats.
+    Returns None when every song in the cluster has been played.
     """
-    rng = rng or np.random.default_rng()
 
-    # 1. the predicted cluster
+    # index of the biggest probability = the predicted cluster
     cluster_idx = int(np.argmax(probs))
 
-    # 2. cosine similarity of every song to the centre of that cluster (no blending)
+    # the cluster's center
     target = kmeans.cluster_centers_[cluster_idx]
+    # score = how close each song is to that center (higher = closer)
     score = cosine_similarity(vectors, target.reshape(1, -1)).ravel()
 
-    # 3. songs from that cluster, not already played, at the strictest popularity that has any left
     in_cluster = songs["cluster"].values == cluster_idx
-    unplayed = ~songs["track_id"].isin(played_ids).values
+    # songs with False == False = True
+    unplayed = songs["track_id"].isin(played_ids).values == False
     popularity = songs["popularity"].values
 
+    # try 80+, then 60+, 40+, 0+; stop at the first tier that has songs left * unpacks them
     for cutoff in (MIN_POPULARITY, *FALLBACK_POPULARITY):
         allowed = in_cluster & unplayed & (popularity >= cutoff)
         if allowed.any():
             break
     else:
-        return None  # nothing eligible left in this cluster
+        return None
 
-    masked = np.where(allowed, score, -np.inf)
-
-    # 4. take the best-matching songs and pick one at random
-    best = np.argsort(masked)[-top_n:]
-    best = best[np.isfinite(masked[best])]
-    idx = rng.choice(best)
+    # among allowed songs, pick the one with the highest score
+    idx = int(np.argmax(np.where(allowed, score, -np.inf)))
 
     song = songs.iloc[idx].copy()
     song["score"] = score[idx]
-    song["popularity_cutoff"] = cutoff   # log this to report how often the fallback was needed
+    song["popularity_cutoff"] = cutoff 
     return song

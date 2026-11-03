@@ -1,4 +1,4 @@
-export function ContextCard({
+export const ContextCard = ({
   label,
   value,
   className = "",
@@ -6,11 +6,13 @@ export function ContextCard({
   label: string;
   value: string;
   className?: string;
-}) {
+}) => {
   return (
-    <div className={`bg-gray-100 rounded-lg p-3 ${className}`}>
-      <div className="text-gray-500">{label}</div>
-      <div className="font-medium">{value}</div>
+    <div
+      className={`bg-spotify-card hover:bg-spotify-elevated transition-colors rounded-lg p-4 ${className}`}
+    >
+      <div className="text-xs font-medium text-spotify-subtext">{label}</div>
+      <div className="mt-1 text-base font-bold text-white">{value}</div>
     </div>
   );
-}
+};

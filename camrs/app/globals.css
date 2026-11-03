@@ -1,1 +1,22 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-spotify-green: #1db954;
+  --color-spotify-green-hover: #1ed760;
+  --color-spotify-black: #121212;
+  --color-spotify-card: #181818;
+  --color-spotify-elevated: #282828;
+  --color-spotify-subtext: #b3b3b3;
+  --color-spotify-muted: #535353;
+}
+ 
+body {
+  background: var(--color-spotify-black);   
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+ 
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-spotify-green);
+  outline-offset: 2px;
+}
