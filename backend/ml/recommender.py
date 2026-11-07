@@ -7,7 +7,7 @@ from pathlib import Path
 ARTIFACT_DIR = Path(__file__).parent / "artifacts"
 
 AUDIO_FEATURES = ["danceability", "energy", "speechiness", "tempo", "valence"]
-CLUSTER_NAMES = ["Calm & Mellow", "Intense & Fast-Paced", "Upbeat & Danceable"]
+CLUSTER_NAMES = ["Intense & Fast-Paced", "Upbeat & Danceable", "Calm & Mellow"]
 MIN_POPULARITY = 80                 # preferred cutoff
 FALLBACK_POPULARITY = (60, 40, 0)   # only used when nothing is left at the stricter cutoff
                                     # set to () for strict 80+ only (returns None when exhausted)
@@ -19,10 +19,10 @@ kmeans = joblib.load(ARTIFACT_DIR / "kmeans.joblib")
 def _default_csv():
     """Find the dataset next to this file (ml/data/ or ml/), else in the working folder."""
     here = Path(__file__).parent
-    for candidate in (here / "data" / "cleaned_dataset.csv", here / "cleaned_dataset.csv"):
+    for candidate in (here / "data" / "cleaned_song_thesis_dataset.csv", here / "cleaned_song_thesis_dataset.csv"):
         if candidate.exists():
             return candidate
-    return Path("cleaned_dataset.csv")
+    return Path("cleaned_song_thesis_dataset.csv")
 
 
 def load_songs(path=None):
@@ -37,7 +37,7 @@ def load_songs(path=None):
     return df, vectors
 
 
-def recommend(probs, songs, vectors, played_ids=()):
+def recommend(cluster_idx, songs, vectors, played_ids=()):
     """probs = classifier percentages in order [Calm, Intense, Upbeat].
 
     Uses only the predicted (highest-probability) cluster and picks the unplayed song
@@ -46,9 +46,6 @@ def recommend(probs, songs, vectors, played_ids=()):
     the stricter level, so the whole cluster gets played before anything repeats.
     Returns None when every song in the cluster has been played.
     """
-
-    # index of the biggest probability = the predicted cluster
-    cluster_idx = int(np.argmax(probs))
 
     # the cluster's center
     target = kmeans.cluster_centers_[cluster_idx]

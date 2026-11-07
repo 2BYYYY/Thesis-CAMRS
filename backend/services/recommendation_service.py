@@ -4,7 +4,7 @@ Put this file in backend/services/. The ML files live in backend/ml/.
 """
 import joblib
 import pandas as pd
-
+import numpy as np
 from ml.recommender import load_songs, recommend, CLUSTER_NAMES, ARTIFACT_DIR
 
 MODEL_PATH = ARTIFACT_DIR / "context_rf.joblib"
@@ -27,7 +27,7 @@ def load_ml():
     """Load the classifier and the song table once, at startup."""
     global _model, _songs, _vectors
     _model = joblib.load(MODEL_PATH)
-    assert list(_model.classes_) == CLUSTER_NAMES, "classifier classes don't match cluster order"
+    assert set(_model.classes_) == set(CLUSTER_NAMES), "classifier classes don't match cluster names"
     _songs, _vectors = load_songs()
 
 
@@ -46,7 +46,8 @@ def recommend_for_context(ctx: dict):
             raise ValueError(f"Bad {key}: {ctx[key]!r} (allowed: {allowed})")
 
     probs = _model.predict_proba(pd.DataFrame([ctx]))[0]
-    song = recommend(probs, _songs, _vectors, played_ids=_played)
+    best_name = str(_model.classes_[int(np.argmax(probs))])
+    song = recommend(CLUSTER_NAMES.index(best_name), _songs, _vectors, played_ids=_played)
     if song is None:
         return None
 
@@ -59,5 +60,5 @@ def recommend_for_context(ctx: dict):
         "popularity": int(song["popularity"]),
         "cluster": CLUSTER_NAMES[int(song["cluster"])],
         "score": round(float(song["score"]), 3),
-        "cluster_probs": dict(zip(CLUSTER_NAMES, probs.round(2).tolist())),
+        "cluster_probs": dict(zip(map(str, _model.classes_), probs.round(2).tolist())),
     }
