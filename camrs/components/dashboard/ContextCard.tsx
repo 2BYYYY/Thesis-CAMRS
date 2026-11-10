@@ -9,10 +9,22 @@ export const ContextCard = ({
 }) => {
   return (
     <div
-      className={`bg-spotify-card hover:bg-spotify-elevated transition-colors rounded-lg p-4 ${className}`}
+      className={`bg-aljatogi-card 
+                  hover:bg-aljatogi-elevated 
+                  transition-colors 
+                  rounded-lg 
+                  p-4 
+                  ${className}`}
     >
-      <div className="text-xs font-medium text-spotify-subtext">{label}</div>
-      <div className="mt-1 text-base font-bold text-white">{value}</div>
+      <div className="text-xs 
+                      font-medium 
+                      text-aljatogi-subtext">
+                      {label}</div>
+      <div className="mt-1 
+                      text-base 
+                      font-bold 
+                      text-aljatogi-white">
+                      {value}</div>
     </div>
   );
 };

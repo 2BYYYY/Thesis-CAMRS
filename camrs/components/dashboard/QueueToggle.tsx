@@ -15,8 +15,8 @@ export const QueueToggle = ({
       aria-label="Toggle context-aware queueing"
       className={`relative w-14 h-8 rounded-full transition-colors disabled:opacity-50 ${
         enabled
-          ? "bg-spotify-green hover:bg-spotify-green-hover"
-          : "bg-spotify-muted hover:bg-[#6a6a6a]"
+          ? "bg-aljatogi-green hover:bg-aljatogi-green-hover"
+          : "bg-aljatogi-muted hover:bg-[#6a6a6a]"
       }`}
     >
       <span

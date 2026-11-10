@@ -21,6 +21,7 @@ export const Activity_Options = [
   "No Activity", 
   "Running",
   "Walking",
+  "Workout",
   "Driving",
   "Passenger",
 ] as const;

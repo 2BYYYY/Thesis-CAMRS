@@ -14,7 +14,7 @@ VALID = {
     "hr_zone": ["Light", "Moderate", "Vigorous", "Peak"],
     "time_of_day": ["Morning", "Afternoon", "Evening"],
     "weather": ["Thunderstorm", "Drizzle", "Rain", "Clear", "Clouds"],
-    "activity": ["No Activity", "Walking", "Running", "Driving", "Passenger"],
+    "activity": ["No Activity", "Walking", "Running", "Workout", "Driving", "Passenger"],
     "activity_level": ["Sedentary", "Lightly Active", "Moderately Active", "Very Active"],
 }
 
