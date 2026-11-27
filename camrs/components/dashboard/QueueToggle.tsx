@@ -1,4 +1,4 @@
-export function QueueToggle({
+export const QueueToggle = ({
   enabled,
   disabled,
   onToggle,
@@ -6,7 +6,7 @@ export function QueueToggle({
   enabled: boolean;
   disabled: boolean;
   onToggle: () => void;
-}) {
+}) => {
   return (
     <button
       onClick={onToggle}
@@ -14,7 +14,9 @@ export function QueueToggle({
       aria-pressed={enabled}
       aria-label="Toggle context-aware queueing"
       className={`relative w-14 h-8 rounded-full transition-colors disabled:opacity-50 ${
-        enabled ? "bg-green-500" : "bg-gray-300"
+        enabled
+          ? "bg-aljatogi-green hover:bg-aljatogi-green-hover"
+          : "bg-aljatogi-muted hover:bg-[#6a6a6a]"
       }`}
     >
       <span
@@ -24,4 +26,4 @@ export function QueueToggle({
       />
     </button>
   );
-}
+};
