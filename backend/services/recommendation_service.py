@@ -21,7 +21,7 @@ VALID = {
 _model = None
 _songs = None
 _vectors = None
-_played: set[str] = set()   # every track_id handed out; never expires
+_played: set[str] = set() 
 
 def load_ml():
     """Load the classifier and the song table once, at startup."""
@@ -32,9 +32,8 @@ def load_ml():
 
 
 def recommend_for_context(ctx: dict):
-    """Return the best unplayed song for this context as a dict, or None if the cluster has none left.
-    The song is marked as played right away, so it never comes back, and asking again gives the next best song in the cluster.
-    Ang aton lang goal is to give the users the most popular songs that that is near from the classified cluster.
+    """
+        Ang aton lang goal is to give the users the most popular songs that that is near from the classified cluster.
     """
     if _model is None:
         raise RuntimeError("Call load_ml() at startup before recommending.")
