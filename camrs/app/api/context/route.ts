@@ -39,6 +39,7 @@ export const POST = async (request: Request) => {
     return NextResponse.json({ skipped: "already queued for this song" });
   }
 
+  //context
   const ctx = getLatestContext() ?? setLatestContext(await gatherContext());
   const input = toClassifierInput(ctx);
   console.log("[route] classifier input:", input);

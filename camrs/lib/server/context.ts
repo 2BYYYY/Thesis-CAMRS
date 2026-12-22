@@ -126,9 +126,16 @@ const getWeather = async (): Promise<string> => {
     }
   );
   if (!resp.ok) throw new Error(`OpenWeather error ${resp.status}`);
- 
+
   const data = await resp.json();
-  return `${data.weather[0].main}: ${data.weather[0].description}`;
+  const w = data.weather[0];
+
+  // treat light rain (500) as clear
+  if (w.id === 500) {
+    return "Clear: clear sky";
+  }
+
+  return `${w.main}: ${w.description}`;
 };
 
 // Basically this function exist because we want to output the value as null
